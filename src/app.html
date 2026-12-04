@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="店頭リサーチ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#1f6f5c">
+<title>店頭リサーチ</title>
+<style>
+  :root {
+    --bg: #f4f5f2;
+    --card: #ffffff;
+    --ink: #1d2320;
+    --sub: #5d6762;
+    --line: #dde1dc;
+    --accent: #1f6f5c;
+    --accent-soft: #e3f0eb;
+    --warn: #a2481f;
+    --warn-soft: #fbece4;
+    --good: #1f6f5c;
+    --bad: #b3261e;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 24px) env(safe-area-inset-left);
+  }
+  header {
+    padding: 14px 16px 6px;
+  }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: .02em; }
+  main { padding: 0 12px; max-width: 640px; margin: 0 auto; }
+  section.card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin: 12px 0;
+  }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  h3 { font-size: 15px; margin: 14px 0 6px; }
+  label.field { display: block; font-size: 14px; color: var(--sub); margin: 10px 0 4px; }
+  input[type=text], input[type=number], input[type=tel], select {
+    width: 100%;
+    font-size: 17px; /* 16px以上でiOSの自動ズームを防ぐ */
+    padding: 11px 12px;
+    border: 1px solid #c7ccc6;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  select {
+    background-image: linear-gradient(45deg, transparent 50%, #5d6762 50%), linear-gradient(135deg, #5d6762 50%, transparent 50%);
+    background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+    padding-right: 36px;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .hint { font-size: 13px; color: var(--sub); margin: 4px 0 0; }
+  .note { font-size: 13px; color: var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 8px 10px; margin: 8px 0 0; }
+  button, a.btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px; font-weight: 600;
+    border-radius: 10px;
+    border: 1px solid var(--accent);
+    background: #fff; color: var(--accent);
+    text-decoration: none;
+    padding: 10px 12px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    font-family: inherit;
+  }
+  button.primary, a.btn.primary { background: var(--accent); color: #fff; }
+  button:active, a.btn:active { opacity: .75; }
+  a.btn.disabled { opacity: .4; pointer-events: none; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stack > * + * { margin-top: 8px; }
+  .clear-row { display: flex; gap: 8px; align-items: center; }
+  .clear-row input { flex: 1; }
+  .clear-row button { width: auto; min-height: 46px; padding: 0 12px; font-size: 14px; font-weight: 500; border-color: #c7ccc6; color: var(--sub); }
+
+  /* 店舗情報 */
+  dl.store { margin: 10px 0 0; }
+  dl.store dt { font-size: 13px; font-weight: 700; color: var(--accent); margin-top: 8px; }
+  dl.store dd { margin: 2px 0 0; }
+  dl.store dd.caution { color: var(--warn); }
+
+  /* スキャナ */
+  #scanner { display: none; margin-top: 10px; }
+  #scanner.on { display: block; }
+  .video-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 10px; overflow: hidden; }
+  .video-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .video-wrap .guide {
+    position: absolute; left: 8%; right: 8%; top: 32%; bottom: 32%;
+    border: 2px solid rgba(255,255,255,.9); border-radius: 8px;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,.35);
+  }
+  .video-wrap .guide::after {
+    content: ""; position: absolute; left: 4%; right: 4%; top: 50%; height: 2px; background: rgba(255,80,60,.85);
+  }
+  #scanStatus { font-size: 14px; color: var(--sub); margin: 6px 0; min-height: 1.5em; }
+  .flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { 0% { background: #c9ecd9; } 100% { background: #fff; } }
+
+  .kw { font-size: 14px; background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; margin-top: 10px; word-break: break-all; }
+  .kw b { font-weight: 700; }
+
+  /* 状態 4択 */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label {
+    display: flex; flex-direction: column; justify-content: center;
+    min-height: 52px; padding: 6px 10px;
+    border: 1px solid #c7ccc6; border-radius: 10px; background: #fff;
+    font-size: 15px; font-weight: 600; line-height: 1.3;
+  }
+  .seg label small { font-weight: 400; font-size: 12px; color: var(--sub); }
+  .seg input:checked + label { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+
+  ol.howto { margin: 6px 0 0; padding-left: 1.4em; }
+  ol.howto li + li { margin-top: 4px; }
+
+  /* 計算結果 */
+  .results { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .results table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .results th { text-align: left; font-weight: 400; color: var(--sub); padding: 5px 0; }
+  .results td { text-align: right; font-variant-numeric: tabular-nums; padding: 5px 0; font-weight: 600; }
+  .results tr.big td, .results tr.big th { font-size: 18px; }
+  .results tr.big td { font-weight: 800; }
+  .pos { color: var(--good); }
+  .neg { color: var(--bad); }
+  .score { margin-top: 10px; background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; }
+  .score .val { font-size: 24px; font-weight: 800; color: var(--accent); }
+  .score .stars { font-size: 20px; letter-spacing: 2px; color: #d39b12; }
+  .score .stars .off { color: #cfd4ce; }
+  .score .detail { font-size: 13px; color: var(--sub); margin-top: 4px; }
+
+  details { border-top: 1px solid var(--line); margin-top: 0; }
+  details:first-of-type { border-top: 0; }
+  summary { font-weight: 700; padding: 10px 0; cursor: pointer; }
+  details > div { padding: 0 0 10px; font-size: 15px; }
+  details ul { margin: 4px 0; padding-left: 1.3em; }
+
+  footer { font-size: 12px; color: var(--sub); text-align: center; padding: 8px 16px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>店頭リサーチ</h1>
+</header>
+<main>
+
+  <!-- 1. 店舗 -->
+  <section class="card" id="storeCard">
+    <h2>店舗</h2>
+    <select id="store" aria-label="店舗を選ぶ">
+      <option value="">店舗を選んでください</option>
+    </select>
+    <div id="storeInfo"></div>
+  </section>
+
+  <!-- 2. 商品 -->
+  <section class="card" id="itemCard">
+    <h2>商品</h2>
+    <div class="stack">
+      <button type="button" class="primary" id="btnScan">バーコードを読む</button>
+      <button type="button" id="btnPaste">クリップボードからJANを貼る</button>
+    </div>
+
+    <div id="scanner">
+      <div class="video-wrap">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="guide"></div>
+      </div>
+      <p id="scanStatus"></p>
+      <button type="button" id="btnStop">読み取りをやめる</button>
+    </div>
+
+    <label class="field" for="jan">JAN（手入力もできます）</label>
+    <div class="clear-row">
+      <input type="tel" id="jan" inputmode="numeric" autocomplete="off" placeholder="例：4902370548495">
+      <button type="button" data-clear="jan">消す</button>
+    </div>
+
+    <label class="field" for="name">型番・商品名</label>
+    <div class="clear-row">
+      <input type="text" id="name" autocomplete="off" placeholder="JANが無いときに使います">
+      <button type="button" data-clear="name">消す</button>
+    </div>
+
+    <div class="kw" id="kwBox"></div>
+  </section>
+
+  <!-- 3. 相場チェック -->
+  <section class="card" id="marketCard">
+    <h2>相場チェック</h2>
+
+    <h3 style="margin-top:0">状態</h3>
+    <div class="seg" id="condSeg"></div>
+
+    <h3>メルカリ（売り切れ）</h3>
+    <a class="btn primary" id="lnkMercariSold" target="_blank" rel="noopener">メルカリで売り切れを見る</a>
+    <p class="note">開いた先で「販売状況＝売り切れ」「出品者＝個人」に絞ってください（URLでの絞り込みが効かない場合があります。出品者＝個人はURLで指定できません）。</p>
+
+    <h3>他販路の相場（同じキーワードで開く）</h3>
+    <div class="row2">
+      <a class="btn" id="lnkYahooAuc" target="_blank" rel="noopener">ヤフオク落札済み</a>
+      <a class="btn" id="lnkYahooFlea" target="_blank" rel="noopener">Yahoo!フリマ売り切れ</a>
+      <a class="btn" id="lnkRakuma" target="_blank" rel="noopener">ラクマ売り切れ</a>
+      <a class="btn" id="lnkAucfan" target="_blank" rel="noopener">オークファン</a>
+    </div>
+    <p class="note">Yahoo!フリマは売り切れの絞り込みが効かない場合があります。開いた先で売り切れに絞ってください。</p>
+
+    <h3>ライバル確認</h3>
+    <a class="btn" id="lnkMercariOnSale" target="_blank" rel="noopener">メルカリ販売中を見る</a>
+
+    <h3>相場の見方（リベの型）</h3>
+    <ol class="howto">
+      <li>売り切れ＋個人＋状態で絞る</li>
+      <li>価格の高い順で、上限と売れ筋の価格帯を見る</li>
+      <li>新しい順で、直近1か月に何個売れたか数える</li>
+      <li>販売中で、今のライバル数を確認する</li>
+    </ol>
+  </section>
+
+  <!-- 4. 利益計算 -->
+  <section class="card" id="calcCard">
+    <h2>利益計算</h2>
+    <p class="hint" style="margin-top:-4px">計算はメルカリ前提（手数料10%）のままです。</p>
+
+    <div class="row2">
+      <div>
+        <label class="field" for="tag">値札（円）</label>
+        <input type="number" id="tag" inputmode="numeric" min="0" step="1" placeholder="1500">
+      </div>
+      <div>
+        <label class="field" for="sell">想定売値（円）</label>
+        <input type="number" id="sell" inputmode="numeric" min="0" step="1" placeholder="3000">
+      </div>
+    </div>
+    <p class="hint">想定売値は1つの代表値。中央値・よく売れている価格帯を目安に。</p>
+
+    <label class="field" for="size">荷物の大きさ</label>
+    <select id="size"></select>
+    <p class="hint" id="sizeHint"></p>
+
+    <div class="results" id="results"></div>
+  </section>
+
+  <!-- 5. 仕入れ方針 -->
+  <section class="card" id="policyCard">
+    <h2>仕入れ方針</h2>
+    <details>
+      <summary>ジャンル</summary>
+      <div>
+        <ul>
+          <li>ゲームソフト</li>
+          <li>アウトドア小・中物</li>
+          <li>専門書・資格書</li>
+          <li>新品値引き品（割引率40%以上はジャンル外でも可）</li>
+        </ul>
+      </div>
+    </details>
+    <details>
+      <summary>販路設計</summary>
+      <div>
+        <ul>
+          <li>メルカリ通常出品が主</li>
+          <li>レトロゲームと廃盤アウトドアはヤフオク</li>
+          <li>1点は必ず1か所だけで出す</li>
+          <li>他販路のリンクは相場確認用</li>
+        </ul>
+      </div>
+    </details>
+    <details>
+      <summary>このツールに入れていないもの</summary>
+      <div>
+        <ul>
+          <li>回転（売れ行き）：入力欄なし。机上で価格表を作るときに確認する</li>
+          <li>画像検索：外部から使えるAPIがないため対象外。店頭ではメルカリ公式アプリの画像検索を使う</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <footer>
+    店舗データ出典：リベシティ図書館・店舗せどり部の実践記述＋公式店舗情報（2026-12-03調査）<br>
+    バーコード読み取り：ZXing（Apache License 2.0）
+  </footer>
+</main>
+
+<script>
+/*__ZXING_INLINE__*/
+</script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- データ ---------------- */
+
+  // 店舗データ（出典：リベシティ図書館・店舗せどり部の実践記述＋公式店舗情報、2026-12-03調査）
+  var STORES = [
+    {
+      name: 'ゲオ',
+      area: '小林・都城・宮崎',
+      profit: 'ゲームソフト・本体、フィギュア、クリアランス新品',
+      look: '「値下げしました」「○%オフ」値札、セール品棚、キリ番値札（キリ番のゲームソフトでROI500%超の報告）、フィギュアは最上段',
+      caution: 'PBばかりで何もない店がある。ポイントは無人レジだと付くとの報告（2023年）'
+    },
+    {
+      name: 'セカンドストリート',
+      area: '小林・都城・宮崎',
+      profit: 'ブランド古着、限定スニーカー、ブランドバッグ、腕時計',
+      look: 'Bランクが狙い目（値下げされやすい）、入荷から1か月以上で値下げ対象、アプリで在庫・価格を事前確認',
+      caution: '季節ものは出品タイミングが重要、状態ランクの見誤り'
+    },
+    {
+      name: 'ハードオフ',
+      area: '都城・宮崎のみ',
+      profit: 'レトロゲーム・ゲーム機、カメラ、オーディオ、ジャンク小型家電',
+      look: '値札の色（赤・黄・白）で値引き対象が異なる、上貼りシール、棚の下段・最下段、店内の動作確認台でテスト、付属品の有無で価格差が出るもの',
+      caution: 'ジャンクは電源が入らない物は避ける、付属品・説明書の欠品は価値が大きく下がる、店舗ごとにジャンク基準が異なる'
+    },
+    {
+      name: 'オフハウス',
+      area: '都城・宮崎のみ（ハードオフ併設）',
+      profit: '贈答品の未使用品、キッチン家電の未使用品、ベビー用品',
+      look: '未使用品が半額程度で出る、季節の変わり目セール、ショーケース品は交渉の余地',
+      caution: '家電は動作確認必須'
+    },
+    {
+      name: 'ブックオフ',
+      area: '都城・宮崎のみ',
+      profit: '専門書・絶版、漫画セット、Switch・レトロゲーム、フィギュア',
+      look: '108円棚、割引ワゴン、棚下の引き出しの黄色い半額シール、毎月29日はブックの日、仕入基準の例（定価1,000円超・Amazon価格1,000円超・FBA出品者0〜1人・状態が良いもの）',
+      caution: '漫画セットは巻抜け確認、書き込み・汚れ本は避ける'
+    },
+    {
+      name: 'ドン・キホーテ',
+      area: '都城はMEGA、宮崎に2店',
+      profit: '家電、美容・コスメ、日用品、ブランド品、おもちゃ',
+      look: '値札の種類で選ぶ。「最終処分価格」「見切り」が本命',
+      caution: '「広告の品」「日替わり」「週替わり」は利益が出にくい、PB（情熱価格）は利益が出にくい、縦積み・箱汚れ品は避ける'
+    },
+    {
+      name: 'イエローハット',
+      area: '都城・宮崎のみ',
+      profit: 'ドラレコ・カーナビ、クリーナー類',
+      look: '黄色値札＝在庫処分・展示処分のサイン、半額ワゴン、決算期（3月）と12〜1月が大放出、LINEクーポン併用',
+      caution: '車種専用品は売れ行きが悪いので避け、汎用品中心に'
+    },
+    {
+      name: 'オートバックス',
+      area: '小林・都城・宮崎',
+      profit: 'リベで固有の記述は確認できず（根拠薄い）',
+      look: 'イエローハットと同じカー用品の型で見る',
+      caution: ''
+    },
+    {
+      name: 'ホームセンター（ナフコ／コメリ／ハンズマン／ホームワイド）',
+      area: 'ナフコとコメリは小林にもあり',
+      profit: '工具・園芸・日用品の処分品（記述は薄い）',
+      look: 'ワゴン、値下げポップ、売りつくし棚、店外のパレット積み、棚のバーコードと商品を照合（値札違いの掘り出し例あり）',
+      caution: '展示品のみ・箱なしは避ける、バーコードと商品の不一致に注意'
+    },
+    {
+      name: '家電量販店（ヤマダ電機／ケーズデンキ／エディオン／ベスト電器）',
+      area: 'ヤマダとベストは小林にもあり',
+      profit: '家電・AV・ゲーム関連の処分・展示・廃盤',
+      look: 'ヤマダはワゴン、「値下げしました」「特別価格」「展示在庫品限り」「Eマーク」',
+      caution: '電子値札の「初売りセール」は安くない場合がある、ケーズは「何もないことが多い」との投稿、赤字例もあるので数字が通るものだけ'
+    },
+    {
+      name: 'ドラッグストア（コスモス／サンドラッグ／マツモトキヨシ）',
+      area: 'コスモスとサンドラッグは小林にもあり',
+      profit: 'コスメ・化粧品の型落ち、日用品の処分品',
+      look: 'ワゴンの化粧品、割引率50%以上に絞る、セール品が通常棚に残っている店は残っている',
+      caution: '洗剤類は破裂・液漏れの被害報告あり'
+    },
+    {
+      name: 'スポーツ・アウトドア量販（スポーツデポ／ゼビオ／ヒマラヤ）',
+      area: '都城・宮崎のみ',
+      profit: '処分ワゴン中心（固有の方法論は根拠薄い）',
+      look: '',
+      caution: 'ルート実績では赤字例も多い。数字が通るものだけ'
+    },
+    {
+      name: 'ワークマン',
+      area: '小林・都城・宮崎',
+      profit: '防水・防寒ジャンパー、作業着（根拠薄い）',
+      look: '固有の記述なし',
+      caution: 'シューズはあまり良くないとされる'
+    }
+  ];
+
+  // 状態の4択（メルカリの item_condition_id）
+  var CONDITIONS = [
+    { id: 'used',    label: '中古のみ',     sub: '新品・未使用を除く', param: '2,3,4,5,6' },
+    { id: 'usedAll', label: '中古（すべて）', sub: '絞り込みなし',      param: '' },
+    { id: 'new',     label: '新品・未使用',  sub: '',                  param: '1' },
+    { id: 'newish',  label: '新品系',       sub: '新品・未使用＋未使用に近い', param: '1,2' }
+  ];
+  var DEFAULT_COND = 'used';
+
+  // サイズ表（その範囲の最大サイズで試算＝D1方式）
+  var SIZES = [
+    { label: '1. 薄い（34×25×3cm以内・1kg未満）',            ship: 230,  pack: 30 },
+    { label: '2. 小さい箱（25×17×12cmの専用箱・2kg未満）',    ship: 520,  pack: 80 },
+    { label: '3. 3辺合計60cmまで',                           ship: 750,  pack: 80 },
+    { label: '4. 3辺合計80cmまで',                           ship: 850,  pack: 120 },
+    { label: '5. 3辺合計100cmまで',                          ship: 1050, pack: 180 },
+    { label: '6. 3辺合計120cmまで',                          ship: 1200, pack: 180 },
+    { label: '7. 3辺合計140cmまで',                          ship: 1450, pack: 250 },
+    { label: '8. 140cmより大きい',                           ship: 1450, pack: 250, over: true }
+  ];
+  var DEFAULT_SIZE = 1; // 2. 小さい箱
+
+  /* ---------------- 共通 ---------------- */
+
+  var $ = function (id) { return document.getElementById(id); };
+  var LS_KEY = 'tentou-research-v1';
+
+  function loadPrefs() {
+    try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function savePrefs(p) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(p)); } catch (e) { /* 保存できなくても動作は続ける */ }
+  }
+  var prefs = loadPrefs();
+
+  function yen(n) { return n.toLocaleString('ja-JP') + '円'; }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------------- 店舗 ---------------- */
+
+  var storeSel = $('store');
+  STORES.forEach(function (s, i) {
+    var o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = (i + 1) + '. ' + s.name;
+    storeSel.appendChild(o);
+  });
+
+  function renderStore() {
+    var i = storeSel.value;
+    var box = $('storeInfo');
+    if (i === '') { box.innerHTML = ''; return; }
+    var s = STORES[+i];
+    var html = '<dl class="store">';
+    html += '<dt>ある市</dt><dd>' + esc(s.area) + '</dd>';
+    html += '<dt>利益ジャンル</dt><dd>' + esc(s.profit || '—') + '</dd>';
+    html += '<dt>見分け方</dt><dd>' + esc(s.look || '—') + '</dd>';
+    html += '<dt>注意点</dt><dd class="caution">' + esc(s.caution || '—') + '</dd>';
+    html += '</dl>';
+    box.innerHTML = html;
+  }
+  storeSel.addEventListener('change', function () {
+    prefs.store = storeSel.value;
+    savePrefs(prefs);
+    renderStore();
+  });
+  if (prefs.store != null && prefs.store !== '' && STORES[+prefs.store]) storeSel.value = prefs.store;
+  renderStore();
+
+  /* ---------------- 状態 ---------------- */
+
+  var condSeg = $('condSeg');
+  CONDITIONS.forEach(function (c) {
+    var id = 'cond-' + c.id;
+    var inp = document.createElement('input');
+    inp.type = 'radio'; inp.name = 'cond'; inp.id = id; inp.value = c.id;
+    var lab = document.createElement('label');
+    lab.htmlFor = id;
+    lab.innerHTML = esc(c.label) + (c.sub ? '<small>' + esc(c.sub) + '</small>' : '');
+    condSeg.appendChild(inp);
+    condSeg.appendChild(lab);
+    inp.addEventListener('change', function () {
+      prefs.cond = c.id;
+      savePrefs(prefs);
+      updateLinks();
+    });
+  });
+  var initCond = CONDITIONS.some(function (c) { return c.id === prefs.cond; }) ? prefs.cond : DEFAULT_COND;
+  $('cond-' + initCond).checked = true;
+
+  function currentCond() {
+    var v = (document.querySelector('input[name=cond]:checked') || {}).value || DEFAULT_COND;
+    for (var i = 0; i < CONDITIONS.length; i++) if (CONDITIONS[i].id === v) return CONDITIONS[i];
+    return CONDITIONS[0];
+  }
+
+  /* ---------------- キーワードとリンク ---------------- */
+
+  var janInp = $('jan'), nameInp = $('name');
+
+  function keyword() {
+    var j = janInp.value.trim();
+    if (j) return j;
+    return nameInp.value.trim();
+  }
+
+  function buildLinks(kw, cond) {
+    var q = encodeURIComponent(kw);
+    var condParam = cond.param ? '&item_condition_id=' + cond.param : '';
+    return {
+      mercariSold:   'https://jp.mercari.com/search?keyword=' + q + '&status=sold_out%7Ctrading' + condParam,
+      mercariOnSale: 'https://jp.mercari.com/search?keyword=' + q + '&status=on_sale' + condParam,
+      yahooAuc:      'https://auctions.yahoo.co.jp/closedsearch/closedsearch?p=' + q,
+      yahooFlea:     'https://paypayfleamarket.yahoo.co.jp/search/' + q + '?openStatus=2',
+      rakuma:        'https://fril.jp/s/?query=' + q + '&transaction=soldout',
+      aucfan:        'https://aucfan.com/search1/q-' + q
+    };
+  }
+
+  var LINK_IDS = {
+    mercariSold: 'lnkMercariSold', mercariOnSale: 'lnkMercariOnSale',
+    yahooAuc: 'lnkYahooAuc', yahooFlea: 'lnkYahooFlea', rakuma: 'lnkRakuma', aucfan: 'lnkAucfan'
+  };
+
+  function updateLinks() {
+    var kw = keyword();
+    var box = $('kwBox');
+    if (kw) {
+      var src = janInp.value.trim() ? 'JAN' : '型番・商品名';
+      box.innerHTML = '検索キーワード（' + src + '）：<b>' + esc(kw) + '</b>';
+    } else {
+      box.textContent = 'JANか型番・商品名を入れると、下のリンクが使えるようになります。';
+    }
+    var links = kw ? buildLinks(kw, currentCond()) : null;
+    Object.keys(LINK_IDS).forEach(function (k) {
+      var a = $(LINK_IDS[k]);
+      if (links) { a.href = links[k]; a.classList.remove('disabled'); a.removeAttribute('aria-disabled'); }
+      else { a.removeAttribute('href'); a.classList.add('disabled'); a.setAttribute('aria-disabled', 'true'); }
+    });
+  }
+
+  janInp.addEventListener('input', updateLinks);
+  nameInp.addEventListener('input', updateLinks);
+  document.querySelectorAll('[data-clear]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $(b.getAttribute('data-clear')).value = '';
+      updateLinks();
+    });
+  });
+
+  function setJan(code) {
+    janInp.value = code;
+    janInp.classList.remove('flash');
+    void janInp.offsetWidth; // アニメーションを再始動
+    janInp.classList.add('flash');
+    updateLinks();
+  }
+
+  /* ---------------- クリップボード ---------------- */
+
+  function extractCode(text) {
+    var digits = String(text || '').replace(/[０-９]/g, function (c) {
+      return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+    });
+    var m = digits.match(/\d{8,14}/);
+    return m ? m[0] : '';
+  }
+
+  $('btnPaste').addEventListener('click', function () {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      alert('このブラウザではクリップボードを読めません。JAN欄に長押しで貼り付けてください。');
+      janInp.focus();
+      return;
+    }
+    navigator.clipboard.readText().then(function (t) {
+      var code = extractCode(t);
+      if (code) { setJan(code); }
+      else { alert('クリップボードにJAN（数字8〜14桁）が見つかりませんでした。'); }
+    }).catch(function () {
+      alert('クリップボードを読めませんでした。表示された「ペースト」を押すか、JAN欄に長押しで貼り付けてください。');
+    });
+  });
+
+  /* ---------------- バーコード読み取り ---------------- */
+
+  // チェックデジット検証（EAN-13 / EAN-8 / UPC-A）
+  function validCheckDigit(code) {
+    if (!/^\d+$/.test(code)) return false;
+    if (code.length !== 8 && code.length !== 12 && code.length !== 13) return false;
+    var digits = code.split('').map(Number);
+    var check = digits.pop();
+    var sum = 0;
+    for (var i = digits.length - 1, w = 3; i >= 0; i--, w = (w === 3 ? 1 : 3)) sum += digits[i] * w;
+    return (10 - (sum % 10)) % 10 === check;
+  }
+  // 本の2段目（価格コード：191/192始まり）は読み飛ばす
+  function isBookPriceCode(code) {
+    return code.length === 13 && /^19[12]/.test(code);
+  }
+  // UPC-E を UPC-A に展開
+  function upcEtoA(e) {
+    if (!/^\d{8}$/.test(e)) return e;
+    var n = e.charAt(0), d = e.substr(1, 6), c = e.charAt(7), last = d.charAt(5), body;
+    if (last <= '2') body = d.substr(0, 2) + last + '0000' + d.substr(2, 3);
+    else if (last === '3') body = d.substr(0, 3) + '00000' + d.substr(3, 2);
+    else if (last === '4') body = d.substr(0, 4) + '00000' + d.charAt(4);
+    else body = d.substr(0, 5) + '0000' + last;
+    return n + body + c;
+  }
+
+  var video = $('video'), scanner = $('scanner'), scanStatus = $('scanStatus');
+  var stream = null, scanning = false, timer = null;
+  var detector = null, zxReader = null;
+  var canvas = document.createElement('canvas');
+  var ctx = canvas.getContext('2d', { willReadFrequently: true });
+  var frameNo = 0, skippedPriceCode = false;
+
+  function setupZXing() {
+    if (zxReader || typeof ZXing === 'undefined') return;
+    var hints = new Map();
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+      ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8,
+      ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E
+    ]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    zxReader = new ZXing.MultiFormatReader();
+    zxReader.setHints(hints);
+  }
+
+  async function setupDetector() {
+    if (detector !== null || !('BarcodeDetector' in window)) return;
+    try {
+      var want = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
+      var supported = await window.BarcodeDetector.getSupportedFormats();
+      var formats = want.filter(function (f) { return supported.indexOf(f) >= 0; });
+      if (formats.indexOf('ean_13') >= 0) detector = new window.BarcodeDetector({ formats: formats });
+      else detector = false;
+    } catch (e) { detector = false; }
+  }
+
+  function normalize(raw, format) {
+    var code = String(raw || '').trim();
+    if (format === 'upc_e' || format === 'UPC_E' || (code.length === 8 && format && /upc/i.test(format))) code = upcEtoA(code);
+    return code;
+  }
+
+  function accept(code) {
+    if (!validCheckDigit(code)) return false;
+    if (isBookPriceCode(code)) {
+      if (!skippedPriceCode) {
+        skippedPriceCode = true;
+        scanStatus.textContent = '本の下段（価格コード）は読み飛ばします。上段（978…）に合わせてください。';
+      }
+      return false;
+    }
+    return true;
+  }
+
+  function drawFrame(full) {
+    var vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw || !vh) return false;
+    // ガイド枠に近い中央の横長帯を切り出す（full のときは全体）
+    var sx = 0, sy = 0, sw = vw, sh = vh;
+    if (!full) { sx = Math.round(vw * 0.04); sw = vw - sx * 2; sh = Math.round(vh * 0.5); sy = Math.round((vh - sh) / 2); }
+    var scale = Math.min(1, 1280 / sw);
+    canvas.width = Math.round(sw * scale);
+    canvas.height = Math.round(sh * scale);
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    return true;
+  }
+
+  async function tick() {
+    if (!scanning) return;
+    frameNo++;
+    try {
+      var found = null;
+      if (detector) {
+        var codes = await detector.detect(video);
+        for (var i = 0; i < codes.length && !found; i++) {
+          var c1 = normalize(codes[i].rawValue, codes[i].format);
+          if (accept(c1)) found = c1;
+        }
+      } else if (zxReader) {
+        if (drawFrame(frameNo % 3 === 0)) {
+          try {
+            var src = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
+            var bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src));
+            var res = zxReader.decodeWithState(bmp);
+            var fmt = ZXing.BarcodeFormat[res.getBarcodeFormat()];
+            var c2 = normalize(res.getText(), fmt);
+            if (accept(c2)) found = c2;
+          } catch (e) { /* 見つからないフレームは無視 */ }
+          zxReader.reset();
+        }
+      }
+      if (found) {
+        stopScan();
+        setJan(found);
+        if (navigator.vibrate) navigator.vibrate(80);
+        janInp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+    } catch (e) { /* 次のフレームへ */ }
+    timer = setTimeout(tick, detector ? 120 : 60);
+  }
+
+  async function startScan() {
+    if (scanning) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert('この環境ではカメラを使えません。Safariで開いているか確認してください（httpsが必要です）。');
+      return;
+    }
+    await setupDetector();
+    if (!detector) setupZXing();
+    if (!detector && !zxReader) {
+      alert('バーコードの読み取り機能を読み込めませんでした。');
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      });
+    } catch (e) {
+      var msg = (e && e.name === 'NotAllowedError')
+        ? 'カメラが許可されていません。「設定 > Safari > カメラ」で許可するか、アドレスバーの「ぁあ」からこのサイトのカメラを許可してください。'
+        : 'カメラを起動できませんでした（' + (e && e.name || 'エラー') + '）。';
+      alert(msg);
+      return;
+    }
+    // 連続オートフォーカスが使える端末では有効化（使えなければ無視）
+    try {
+      var track = stream.getVideoTracks()[0];
+      var caps = track.getCapabilities ? track.getCapabilities() : {};
+      if (caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) {
+        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+      }
+    } catch (e) { /* 無視 */ }
+
+    video.srcObject = stream;
+    scanner.classList.add('on');
+    $('btnScan').disabled = true;
+    skippedPriceCode = false;
+    scanStatus.textContent = 'バーコードを赤い線に合わせてください（近すぎるとピントが合いません。15cmほど離すと読みやすいです）';
+    try { await video.play(); } catch (e) { /* autoplay で再生される */ }
+    scanning = true;
+    frameNo = 0;
+    tick();
+  }
+
+  function stopScan() {
+    scanning = false;
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    video.srcObject = null;
+    scanner.classList.remove('on');
+    $('btnScan').disabled = false;
+  }
+
+  $('btnScan').addEventListener('click', startScan);
+  $('btnStop').addEventListener('click', stopScan);
+  // アプリ切り替え時はカメラを止める
+  document.addEventListener('visibilitychange', function () { if (document.hidden && scanning) stopScan(); });
+
+  /* ---------------- 利益計算 ---------------- */
+
+  var sizeSel = $('size');
+  SIZES.forEach(function (s, i) {
+    var o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = s.label;
+    sizeSel.appendChild(o);
+  });
+  sizeSel.value = String(DEFAULT_SIZE);
+
+  function toInt(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (s === '') return null;
+    var n = Math.floor(Number(s));
+    return isFinite(n) && n >= 0 ? n : null;
+  }
+
+  // 計算本体（浮動小数点の誤差を避けるため整数で計算）
+  function calc(tag, sell, sizeIndex) {
+    var size = SIZES[sizeIndex];
+    var ship = size.ship, pack = size.pack, sp = ship + pack;
+    var r = { ship: ship, pack: pack, over: !!size.over };
+    r.fee = Math.floor(sell / 10);                                   // 手数料＝売値×10%（切り捨て）
+    r.cap = Math.floor(sell * 65 / 100) - sp;                        // 仕入上限＝売値×0.65−送料−梱包費（切り捨て）
+    if (tag == null) return r;
+    r.profit = sell - r.fee - ship - pack - tag;                     // 利益額
+    r.rate = sell > 0 ? r.profit / sell * 100 : null;                // 利益率（％）
+    r.breakEven = Math.ceil((tag + sp) * 10 / 9);                    // 損益分岐＝（値札＋送料＋梱包費）÷0.9（切り上げ）
+
+    // おすすめ度（5点満点）
+    var sRate = 0, sProfit = 0, sCap = 0;
+    if (sell > 0) {
+      var p10 = r.profit * 100; // profit/sell >= x% ⇔ profit*100 >= sell*x
+      if (p10 >= sell * 40) sRate = 2;
+      else if (p10 >= sell * 30) sRate = 1.5;
+      else if (p10 >= sell * 25) sRate = 1;
+      else if (p10 >= sell * 20) sRate = 0.5;
+    }
+    if (r.profit >= 3000) sProfit = 2;
+    else if (r.profit >= 1500) sProfit = 1.5;
+    else if (r.profit >= 800) sProfit = 1;
+    else if (r.profit >= 300) sProfit = 0.5;
+    if (tag <= r.cap) sCap = 1;
+    else if (tag * 100 <= sell * 70 - sp * 100) sCap = 0.5;          // 値札≦売値×0.70−送料−梱包費
+    r.sRate = sRate; r.sProfit = sProfit; r.sCap = sCap;
+    r.score = sRate + sProfit + sCap;
+    return r;
+  }
+
+  function fmtScore(n) { return (Math.round(n * 10) / 10).toString(); }
+
+  function stars(score) {
+    var html = '';
+    for (var i = 1; i <= 5; i++) {
+      if (score >= i) html += '★';
+      else if (score >= i - 0.5) html += '<span style="position:relative;display:inline-block"><span class="off">★</span><span style="position:absolute;left:0;top:0;width:50%;overflow:hidden">★</span></span>';
+      else html += '<span class="off">★</span>';
+    }
+    return html;
+  }
+
+  function renderCalc() {
+    var size = SIZES[+sizeSel.value];
+    $('sizeHint').textContent = '送料 ' + yen(size.ship) + '・梱包費 ' + yen(size.pack) + 'で試算' + (size.over ? '（140サイズ超・送料は要確認）' : '');
+    var tag = toInt($('tag').value), sell = toInt($('sell').value);
+    var box = $('results');
+    if (sell == null || sell === 0) {
+      box.innerHTML = '<p class="hint">想定売値を入れると計算します。</p>';
+      return;
+    }
+    var r = calc(tag, sell, +sizeSel.value);
+    var h = '<table>';
+    if (r.profit != null) {
+      h += '<tr class="big"><th>利益額</th><td class="' + (r.profit >= 0 ? 'pos' : 'neg') + '" id="outProfit">' + yen(r.profit) + '</td></tr>';
+      h += '<tr><th>利益率</th><td class="' + (r.profit >= 0 ? 'pos' : 'neg') + '" id="outRate">' + r.rate.toFixed(1) + '%</td></tr>';
+    }
+    h += '<tr><th>仕入上限</th><td id="outCap">' + yen(r.cap) + '</td></tr>';
+    if (r.breakEven != null) h += '<tr><th>損益分岐（この売値以上で黒字）</th><td id="outBreakEven">' + yen(r.breakEven) + '</td></tr>';
+    h += '<tr><th>手数料（10%）</th><td id="outFee">' + yen(r.fee) + '</td></tr>';
+    h += '<tr><th>送料＋梱包費</th><td>' + yen(r.ship) + '＋' + yen(r.pack) + '</td></tr>';
+    h += '</table>';
+    if (r.over) h += '<p class="note">140サイズ超・送料は要確認（140サイズの送料で試算しています）</p>';
+    if (r.score != null) {
+      h += '<div class="score"><div><span class="val" id="outScore">' + fmtScore(r.score) + '</span> / 5　<span class="stars">' + stars(r.score) + '</span></div>';
+      h += '<div class="detail">内訳：利益率 ' + fmtScore(r.sRate) + ' ＋ 利益額 ' + fmtScore(r.sProfit) + ' ＋ 仕入上限との距離 ' + fmtScore(r.sCap) + '</div>';
+      h += '<div class="detail">おすすめ度は回転（売れ行き）を含みません。最終判断は自分で。</div></div>';
+    } else {
+      h += '<p class="hint">値札を入れると利益とおすすめ度を出します。</p>';
+    }
+    box.innerHTML = h;
+  }
+
+  ['tag', 'sell'].forEach(function (id) { $(id).addEventListener('input', renderCalc); });
+  sizeSel.addEventListener('change', renderCalc);
+
+  // テスト用に計算関数を公開
+  window.__tentou = { calc: calc, buildLinks: buildLinks, CONDITIONS: CONDITIONS, SIZES: SIZES, STORES: STORES, validCheckDigit: validCheckDigit, isBookPriceCode: isBookPriceCode };
+
+  updateLinks();
+  renderCalc();
+})();
+</script>
+</body>
+</html>
