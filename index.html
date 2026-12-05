@@ -315,9 +315,12 @@
 
   /* ---------------- データ ---------------- */
 
+  // 店舗データ。配列の順番は旧バージョンの並び順（旧形式の保存値＝番号の引き継ぎに使うので変えない）。
+  // 画面での並びは STORE_GROUPS で決める。
   // 店舗データ（出典：リベシティ図書館・店舗せどり部の実践記述＋公式店舗情報、2026-12-03調査）
   var STORES = [
     {
+      id: 'geo',
       name: 'ゲオ',
       area: '小林・都城・宮崎',
       profit: 'ゲームソフト・本体、フィギュア、クリアランス新品',
@@ -325,6 +328,7 @@
       caution: 'PBばかりで何もない店がある。ポイントは無人レジだと付くとの報告（2023年）'
     },
     {
+      id: '2ndstreet',
       name: 'セカンドストリート',
       area: '小林・都城・宮崎',
       profit: 'ブランド古着、限定スニーカー、ブランドバッグ、腕時計',
@@ -332,6 +336,7 @@
       caution: '季節ものは出品タイミングが重要、状態ランクの見誤り'
     },
     {
+      id: 'hardoff',
       name: 'ハードオフ',
       area: '都城・宮崎のみ',
       profit: 'レトロゲーム・ゲーム機、カメラ、オーディオ、ジャンク小型家電',
@@ -339,6 +344,7 @@
       caution: 'ジャンクは電源が入らない物は避ける、付属品・説明書の欠品は価値が大きく下がる、店舗ごとにジャンク基準が異なる'
     },
     {
+      id: 'offhouse',
       name: 'オフハウス',
       area: '都城・宮崎のみ（ハードオフ併設）',
       profit: '贈答品の未使用品、キッチン家電の未使用品、ベビー用品',
@@ -346,6 +352,7 @@
       caution: '家電は動作確認必須'
     },
     {
+      id: 'bookoff',
       name: 'ブックオフ',
       area: '都城・宮崎のみ',
       profit: '専門書・絶版、漫画セット、Switch・レトロゲーム、フィギュア',
@@ -353,6 +360,7 @@
       caution: '漫画セットは巻抜け確認、書き込み・汚れ本は避ける'
     },
     {
+      id: 'donki',
       name: 'ドン・キホーテ',
       area: '都城はMEGA、宮崎に2店',
       profit: '家電、美容・コスメ、日用品、ブランド品、おもちゃ',
@@ -360,6 +368,7 @@
       caution: '「広告の品」「日替わり」「週替わり」は利益が出にくい、PB（情熱価格）は利益が出にくい、縦積み・箱汚れ品は避ける'
     },
     {
+      id: 'yellowhat',
       name: 'イエローハット',
       area: '都城・宮崎のみ',
       profit: 'ドラレコ・カーナビ、クリーナー類',
@@ -367,6 +376,7 @@
       caution: '車種専用品は売れ行きが悪いので避け、汎用品中心に'
     },
     {
+      id: 'autobacs',
       name: 'オートバックス',
       area: '小林・都城・宮崎',
       profit: 'リベで固有の記述は確認できず（根拠薄い）',
@@ -374,13 +384,15 @@
       caution: ''
     },
     {
+      id: 'homecenter',
       name: 'ホームセンター（ナフコ／コメリ／ハンズマン／ホームワイド）',
       area: '小林・都城・宮崎（ナフコ・コメリは3市とも、ハンズマン・ホームワイドは都城・宮崎）',
       profit: '工具・園芸・日用品の処分品（記述は薄い）',
       look: 'ワゴン、値下げポップ、売りつくし棚、店外のパレット積み、棚のバーコードと商品を照合（値札違いの掘り出し例あり）',
-      caution: '展示品のみ・箱なしは避ける、バーコードと商品の不一致に注意'
+      caution: '展示品のみ・箱なしは避ける、バーコードと商品の不一致に注意。リベの実績報告はコメリが中心。ナフコは単独の実績報告が少なく、同じ感覚では抜けない'
     },
     {
+      id: 'kaden',
       name: '家電量販店（ヤマダ電機／ケーズデンキ／エディオン／ベスト電器）',
       area: '小林・都城・宮崎（ヤマダ・ベスト電器は3市とも、ケーズデンキは小林・宮崎、エディオンは都城・宮崎）',
       profit: '家電・AV・ゲーム関連の処分・展示・廃盤',
@@ -388,6 +400,7 @@
       caution: '電子値札の「初売りセール」は安くない場合がある、ケーズは「何もないことが多い」との投稿、赤字例もあるので数字が通るものだけ'
     },
     {
+      id: 'drugstore',
       name: 'ドラッグストア（コスモス／サンドラッグ／マツモトキヨシ）',
       area: '小林・都城・宮崎（コスモスは3市とも、サンドラッグは小林・宮崎、マツモトキヨシは都城・宮崎）',
       profit: 'コスメ・化粧品の型落ち、日用品の処分品',
@@ -395,6 +408,7 @@
       caution: '洗剤類は破裂・液漏れの被害報告あり'
     },
     {
+      id: 'sports',
       name: 'スポーツ・アウトドア量販（スポーツデポ／ゼビオ／ヒマラヤ）',
       area: '都城・宮崎のみ',
       profit: '処分ワゴン中心（固有の方法論は根拠薄い）',
@@ -402,6 +416,7 @@
       caution: 'ルート実績では赤字例も多い。数字が通るものだけ'
     },
     {
+      id: 'workman',
       name: 'ワークマン',
       area: '小林・都城・宮崎',
       profit: '防水・防寒ジャンパー、作業着（根拠薄い）',
@@ -409,6 +424,14 @@
       caution: 'シューズはあまり良くないとされる'
     }
   ];
+
+  // プルダウンのグループと並び順（2026-12-05 仕様検証担当の順位付け。オーナーの店頭実績が貯まったら見直す）
+  var STORE_GROUPS = [
+    { label: '中古の店', ids: ['bookoff', 'hardoff', 'offhouse', '2ndstreet', 'geo'] },
+    { label: '新品の店', ids: ['donki', 'homecenter', 'kaden', 'drugstore', 'yellowhat', 'autobacs', 'sports', 'workman'] }
+  ];
+  var STORE_BY_ID = {};
+  STORES.forEach(function (s) { STORE_BY_ID[s.id] = s; });
 
   // 状態の4択（メルカリの item_condition_id）
   var CONDITIONS = [
@@ -455,18 +478,22 @@
   /* ---------------- 店舗 ---------------- */
 
   var storeSel = $('store');
-  STORES.forEach(function (s, i) {
-    var o = document.createElement('option');
-    o.value = String(i);
-    o.textContent = (i + 1) + '. ' + s.name;
-    storeSel.appendChild(o);
+  STORE_GROUPS.forEach(function (g) {
+    var og = document.createElement('optgroup');
+    og.label = g.label;
+    g.ids.forEach(function (id, n) {
+      var o = document.createElement('option');
+      o.value = id;
+      o.textContent = (n + 1) + '. ' + STORE_BY_ID[id].name;
+      og.appendChild(o);
+    });
+    storeSel.appendChild(og);
   });
 
   function renderStore() {
-    var i = storeSel.value;
     var box = $('storeInfo');
-    if (i === '') { box.innerHTML = ''; return; }
-    var s = STORES[+i];
+    var s = STORE_BY_ID[storeSel.value];
+    if (!s) { box.innerHTML = ''; return; }
     var html = '<dl class="store">';
     html += '<dt>ある市</dt><dd>' + esc(s.area) + '</dd>';
     html += '<dt>利益ジャンル</dt><dd>' + esc(s.profit || '—') + '</dd>';
@@ -480,7 +507,14 @@
     savePrefs(prefs);
     renderStore();
   });
-  if (prefs.store != null && prefs.store !== '' && STORES[+prefs.store]) storeSel.value = prefs.store;
+  // 保存値の復元。旧形式（旧並び順の番号 "0"〜"12"）は対応する ID に引き継ぐ
+  var savedStore = prefs.store;
+  if (typeof savedStore === 'string' && /^\d+$/.test(savedStore) && STORES[+savedStore]) {
+    savedStore = STORES[+savedStore].id;
+    prefs.store = savedStore;
+    savePrefs(prefs);
+  }
+  if (savedStore && STORE_BY_ID[savedStore]) storeSel.value = savedStore;
   renderStore();
 
   /* ---------------- 状態 ---------------- */
@@ -875,7 +909,7 @@
   sizeSel.addEventListener('change', renderCalc);
 
   // テスト用に計算関数を公開
-  window.__tentou = { calc: calc, buildLinks: buildLinks, CONDITIONS: CONDITIONS, SIZES: SIZES, STORES: STORES, validCheckDigit: validCheckDigit, isBookPriceCode: isBookPriceCode };
+  window.__tentou = { calc: calc, buildLinks: buildLinks, CONDITIONS: CONDITIONS, SIZES: SIZES, STORES: STORES, STORE_GROUPS: STORE_GROUPS, validCheckDigit: validCheckDigit, isBookPriceCode: isBookPriceCode };
 
   updateLinks();
   renderCalc();

@@ -63,18 +63,38 @@ ok((await page.getAttribute('#lnkMercariSold', 'href')).endsWith('&item_conditio
 await page.click('label[for=cond-newish]');
 ok((await page.getAttribute('#lnkMercariSold', 'href')).endsWith('&item_condition_id=1,2'), '新品系＝1,2');
 
-// 店舗
-const n = await page.locator('#store option').count();
-ok(n === 14, '店舗 13件＋未選択');
-await page.selectOption('#store', '2');
+// 店舗：初期表示は未選択
+const groups = await page.evaluate(() => [...document.querySelectorAll('#store optgroup')].map(g => ({
+  label: g.label, items: [...g.querySelectorAll('option')].map(o => o.textContent)
+})));
+ok(JSON.stringify(groups.map(g => g.label)) === JSON.stringify(['中古の店', '新品の店']), 'グループ見出し：中古の店／新品の店');
+ok(JSON.stringify(groups[0].items) === JSON.stringify(['1. ブックオフ', '2. ハードオフ', '3. オフハウス', '4. セカンドストリート', '5. ゲオ']), '中古の店の並び: ' + groups[0].items.join(' / '));
+ok(JSON.stringify(groups[1].items.map(t => t.split('（')[0])) === JSON.stringify(['1. ドン・キホーテ', '2. ホームセンター', '3. 家電量販店', '4. ドラッグストア', '5. イエローハット', '6. オートバックス', '7. スポーツ・アウトドア量販', '8. ワークマン']), '新品の店の並び: ' + groups[1].items.map(t => t.split('（')[0]).join(' / '));
+ok(await page.locator('#store option').count() === 14, '店舗 13件＋未選択');
+await page.selectOption('#store', 'hardoff');
 const info = await page.textContent('#storeInfo');
 ok(info.includes('ある市') && info.includes('都城・宮崎のみ') && info.includes('値札の色'), 'ハードオフの情報表示');
+await page.selectOption('#store', 'homecenter');
+ok((await page.textContent('#storeInfo')).includes('展示品のみ・箱なしは避ける、バーコードと商品の不一致に注意。リベの実績報告はコメリが中心。ナフコは単独の実績報告が少なく、同じ感覚では抜けない'), 'ホームセンターの注意点に追記');
+await page.selectOption('#store', 'hardoff');
 
 // 保存（店舗と状態だけ）
 await page.reload();
-ok(await page.inputValue('#store') === '2', 'リロード後も店舗を保持');
+ok(await page.inputValue('#store') === 'hardoff', 'リロード後も店舗を保持');
 ok(await page.isChecked('#cond-newish'), 'リロード後も状態を保持');
 ok(await page.inputValue('#jan') === '' && await page.inputValue('#tag') === '', 'JAN・値札は保持しない');
+
+// 旧形式の保存値（旧並び順の番号）からの引き継ぎ：旧 "0"＝ゲオ、"8"＝ホームセンター
+for (const [legacy, id] of [['0', 'geo'], ['8', 'homecenter'], ['12', 'workman']]) {
+  await page.evaluate(v => localStorage.setItem('tentou-research-v1', JSON.stringify({ store: v, cond: 'used' })), legacy);
+  await page.reload();
+  ok(await page.inputValue('#store') === id, `旧形式 "${legacy}" → ${id} に引き継ぎ`);
+}
+// 未保存なら未選択
+await page.evaluate(() => localStorage.clear());
+await page.reload();
+ok(await page.inputValue('#store') === '' && await page.textContent('#storeInfo') === '', '未保存なら「店舗を選んでください」');
+ok(await page.isChecked('#cond-used'), '未保存なら状態は中古のみ');
 
 // バーコード判定
 const bc = await page.evaluate(() => ({
